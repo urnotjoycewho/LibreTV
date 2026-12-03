@@ -14,6 +14,20 @@ import { PERSIST_KEY, createThrottledStorage, subscribePersistChanges } from './
  * 旧版把 10+ 个零散 localStorage key 当作跨页面状态总线，这里统一为单一 store。
  */
 
+/** 首页默认推荐栏目：常用分类 + 「网飞最新」按电影/剧集分开，第一项用热门保证首屏有内容 */
+const DEFAULT_DOUBAN_CATEGORIES: DoubanCategory[] = [
+  { id: 'hot', name: '热门', type: 'movie', tag: '热门' },
+  { id: 'top-rated', name: '高分', type: 'movie', tag: '豆瓣高分' },
+  { id: 'movie-latest', name: '影视', type: 'movie', tag: '最新' },
+  { id: 'tv-hot', name: '电视剧', type: 'tv', tag: '热门' },
+  { id: 'variety', name: '综艺', type: 'tv', tag: '综艺' },
+  { id: 'nf-movie', name: '网飞最新·电影', type: 'movie', tag: '欧美' },
+  { id: 'nf-tv', name: '网飞最新·剧集', type: 'tv', tag: '美剧' },
+];
+
+/** 上一版内置默认栏目的 id 集合：用于识别"还没自己改过栏目"的存量快照 */
+const LEGACY_DEFAULT_CATEGORY_IDS = new Set(['hot-movie', 'netflix-new', 'douban-top', 'cn-tv', 'variety', 'hot', 'top-rated', 'movie-latest', 'tv-hot', 'nf-movie', 'nf-tv']);
+
 export interface AppSettings {
   customAPIs: SourceConfig[];
   selectedKeys: string[];
@@ -354,7 +368,7 @@ export const useAppStore = create<AppState>()(
       doubanEnabled: true,
       recommendSource: 'hot-list',
       recommendSourceTouched: false,
-      doubanCategories: [],
+      doubanCategories: DEFAULT_DOUBAN_CATEGORIES,
       autoplayNext: true,
       // 音量放大默认关闭：开启后对所有音量档位整体抬高约 1.8 倍，交给用户显式选择
       volumeBoost: false,
@@ -880,7 +894,7 @@ export const useAppStore = create<AppState>()(
       //     与旧行为完全一致，因此无需改写存量数据，仅借版本号让 migrate 跑一遍。
       // v9：首页推荐新增自定义栏目列表；老快照补空数组，继续使用内置分类。
       // 此前未声明 version 的存量数据会被视为 v0 并走 migrate 补齐。
-      version: 9,
+      version: 12,
       migrate: (persisted, version) => {
         const state = { ...((persisted ?? {}) as Partial<AppState>) };
         if (!Array.isArray(state.liveRecent)) state.liveRecent = [];
@@ -937,6 +951,14 @@ export const useAppStore = create<AppState>()(
         }
         if (version < 9) {
           state.doubanCategories = normalizeDoubanCategories(state.doubanCategories);
+        }
+        // v12：首页栏目改版为「常用分类 + 网飞最新·电影 / 网飞最新·剧集」；只在用户没自定义过栏目时替换
+        if (version < 12) {
+          const cats = Array.isArray(state.doubanCategories) ? state.doubanCategories : [];
+          const untouched = cats.every((c) => LEGACY_DEFAULT_CATEGORY_IDS.has((c as DoubanCategory)?.id));
+          if (cats.length === 0 || (untouched && cats.length <= 7)) {
+            state.doubanCategories = DEFAULT_DOUBAN_CATEGORIES;
+          }
         }
         return state as AppState;
       },
