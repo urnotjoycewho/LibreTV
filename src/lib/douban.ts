@@ -1,5 +1,6 @@
 import type { DoubanItem } from './types';
 import { fetchUpstream, getCache, setCache } from './fetch-utils';
+import { fetchHotList, type HotListId } from './douban-weekly';
 
 /**
  * 豆瓣推荐数据获取（服务端直连，带内存缓存与降级链）。
@@ -73,15 +74,44 @@ export async function fetchDoubanRecommend(
     }
   }
 
-  if (!raw) throw new Error('豆瓣推荐获取失败');
-
-  const items: DoubanItem[] = raw.map((s) => ({
+  let items: DoubanItem[] = (raw ?? []).map((s) => ({
     id: s.id,
     title: s.title,
     cover: s.cover,
     rating: s.rate && s.rate !== '0' ? s.rate : undefined,
     isTv: type === 'tv',
   }));
+
+  // 豆瓣搜索接口对剧集全量返回空、部分电影标签只有几条时，用每周更新的影视热榜（60s API 聚合 + 百度热播）兜底，保证首页 7 个分类都不空。
+  if (pageStart === 0 && items.length < 10) {
+    const lists: HotListId[] =
+      type === 'tv'
+        ? tag === '综艺'
+          ? ['douban_show_chinese', 'douban_show_global']
+          : tag === '国产剧'
+            ? ['douban_tv_chinese']
+            : tag === '热门'
+              ? ['douban_tv_chinese', 'douban_tv_global']
+              : ['douban_tv_global']
+        : ['douban_movie_weekly'];
+    const seen = new Set(items.map((i) => i.id));
+    for (const id of lists) {
+      try {
+        for (const item of await fetchHotList(id)) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            items.push({ ...item, isTv: type === 'tv' });
+          }
+        }
+      } catch {
+        // 单个榜单失败就跳过，不影响其他榜单
+      }
+      if (items.length >= pageSize) break;
+    }
+    items = items.slice(0, pageSize);
+  }
+
+  if (items.length === 0) throw new Error('豆瓣推荐获取失败');
 
   setCache(cacheKey, items, CACHE_TTL);
   return items;
