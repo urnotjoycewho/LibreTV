@@ -535,7 +535,27 @@ export function PlayerShell({
       autoMini: true,
       screenshot: true,
       setting: true,
-      playbackRate: true,
+      // 内置倍速菜单用 toFixed(1) 显示：0.75 显示成 0.8、1.25 显示成 1.3，
+      // 各端看到的文案还不一致。改用自定义菜单，固定四档 0.5 / 正常 / 1.25 / 2。
+      playbackRate: false,
+      settings: [
+        {
+          name: 'playback-rate',
+          html: '倍速',
+          tooltip: '正常',
+          selector: [
+            { html: '0.5', value: 0.5, name: 'playback-rate-0.5', default: false },
+            { html: '正常', value: 1, name: 'playback-rate-1', default: true },
+            { html: '1.25', value: 1.25, name: 'playback-rate-1.25', default: false },
+            { html: '2', value: 2, name: 'playback-rate-2', default: false },
+          ],
+          onSelect: function (item) {
+            const rate = Number((item as unknown as { value?: unknown }).value ?? 1);
+            this.playbackRate = rate;
+            return rate === 1 ? '正常' : String(rate);
+          },
+        },
+      ],
       aspectRatio: true,
       fullscreen: true,
       fullscreenWeb: true,
