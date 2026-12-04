@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.12",
     "@tanstack/react-query": "^5.59.0",
     "@tanstack/react-virtual": "^3.14.12",
     "artplayer": "^5.2.3",
