@@ -17,6 +17,7 @@ import {
   type HistoryEntry,
 } from '@/lib/db';
 import { buildWatchUrl, cn, formatRelativeTime, formatTime } from '@/lib/utils';
+import { pullHistoryFromCloud, scheduleHistoryPush } from '@/lib/history-sync';
 import { useToast } from './toast';
 import { resolveSource, useAppStore } from '@/lib/store';
 
@@ -43,6 +44,11 @@ export function HistoryPanel({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => {
     if (!open) setQuery('');
   }, [open]);
+
+  // 打开面板时从云端拉一次：别的设备上看过的记录会合并进来
+  useEffect(() => {
+    if (open) void pullHistoryFromCloud();
+  }, [open ]);
 
   const keyword = query.trim().toLowerCase();
   const visible = useMemo(() => {
@@ -127,7 +133,10 @@ export function HistoryPanel({ open, onClose }: { open: boolean; onClose: () => 
         confirmLabel="清空"
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {
-          void clearAllHistory().then(() => toast('观看历史已清空', 'success'));
+          void clearAllHistory().then(() => {
+            scheduleHistoryPush({ clearedAt: Date.now() });
+            toast('观看历史已清空', 'success');
+          });
           setConfirmClear(false);
         }}
       />
@@ -160,6 +169,7 @@ function HistoryItem({ item }: { item: HistoryEntry }) {
 
   const remove = () => {
     void removeHistory(item.sourceKey, item.vodId).then(() => {
+      scheduleHistoryPush({ deletes: [`${item.sourceKey}_${item.vodId}`] });
       // 轻操作：给撤销窗口，恢复时写回原记录
       toast('已删除该记录', 'info', {
         action: {
@@ -176,7 +186,12 @@ function HistoryItem({ item }: { item: HistoryEntry }) {
               playbackPosition: item.playbackPosition,
               duration: item.duration,
               timestamp: item.timestamp,
-            }).then(() => toast('已恢复', 'success'));
+            })
+              .then(() => db.history.get(item.id))
+              .then((entry) => {
+                if (entry) scheduleHistoryPush({ upserts: [entry] });
+                toast('已恢复', 'success');
+              });
           },
         },
       });
@@ -189,7 +204,12 @@ function HistoryItem({ item }: { item: HistoryEntry }) {
         href={href}
         onClick={() => {
           // 点击即同步一次时间戳，置顶最近观看
-          upsertHistory({ ...item, timestamp: Date.now() }).catch(() => {});
+          upsertHistory({ ...item, timestamp: Date.now() })
+            .then(() => db.history.get(item.id))
+            .then((entry) => {
+              if (entry) scheduleHistoryPush({ upserts: [entry] });
+            })
+            .catch(() => {});
         }}
         className="block bg-card hover:bg-hover rounded-lg p-3 pr-10 transition-colors"
       >
