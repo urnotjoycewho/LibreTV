@@ -43,10 +43,10 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
   return (
     <>
       <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur border-b border-line">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-2 sm:gap-3">
-          <Link href="/" aria-label="Yirantv 首页" className="flex items-center shrink-0">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center gap-2 sm:gap-3">
+          <Link href="/" aria-label="YiranTV 首页" className="flex items-center shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/icon-512.png" alt="Yirantv" className="w-7 h-7 rounded-lg" />
+            <img src="/icons/icon-512.png" alt="YiranTV" className="w-7 h-7 rounded-lg" />
           </Link>
 
           {showSearch && (
