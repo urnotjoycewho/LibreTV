@@ -17,8 +17,8 @@
   --c-content: 26 26 26;           /* #1a1a1a */
   --c-muted: 95 99 104;            /* #5f6368 */
   --c-faint: 107 114 128;          /* #6b7280（原 #8a8f98 对白底仅 3.2:1，加深后达到 AA 4.5:1） */
-  --c-accent: 37 99 235;           /* blue-600 */
-  --c-accent-hover: 29 78 216;     /* blue-700 */
+  --c-accent: 229 9 20;            /* #E50914 网飞红 */
+  --c-accent-hover: 184 7 16;      /* #B80710 网飞红深色 */
   --c-on-accent: 255 255 255;      /* accent 实心底上的文字色 */
   /* 语义状态色（亮色主题取偏深值，保证浅底上的对比度） */
   --c-danger: 220 38 38;           /* red-600 */
@@ -36,21 +36,21 @@
 }
 
 .dark {
-  /* 旧版 LibreTV（backup-2025）赛博影视主题（整体调深一档）：深蓝黑底 + 霓虹蓝/粉点缀 */
-  --c-page: 11 16 26;              /* #0b101a 深蓝黑页面底色 */
-  --c-surface: 20 28 41;           /* #141c29 弹窗/抽屉底色 */
-  --c-surface-raised: 20 28 41;
-  --c-card: 13 20 31;              /* #0d141f 卡片底色 */
-  --c-chip: 22 32 46;              /* #16202e 卡片/输入框底色 */
-  --c-hover: 29 42 61;             /* #1d2a3d 悬停态（chip 提亮） */
-  --c-line: 34 48 69;              /* #223045 边框（近似旧版 rgba(0,204,255,.15) 观感） */
-  --c-content: 230 242 255;        /* #e6f2ff 蓝白主文本（--text-color） */
-  --c-muted: 133 153 178;          /* #8599b2 次级文本（--text-muted） */
-  --c-faint: 122 140 166;          /* #7a8ca6 三级文本（原 #6b7f99 在抽屉底色 #141c29 上仅 4.17:1，12px 小字不达标；提亮后 4.99:1） */
-  --c-accent: 0 184 230;           /* #00b8e6 霓虹蓝主色（--primary-color 调深一档） */
-  --c-accent-hover: 51 214 255;    /* #33d6ff 霓虹蓝浅变体（--primary-light） */
-  /* 霓虹蓝底亮度过高（对白字仅 2.35:1），暗色下实心底改用深色文字 */
-  --c-on-accent: 8 19 31;
+  /* 网飞风格暗色主题：中性黑底 + 网飞红主色 */
+  --c-page: 20 20 20;              /* #141414 网飞式页面底色 */
+  --c-surface: 31 31 31;           /* #1f1f1f 弹窗/抽屉底色 */
+  --c-surface-raised: 31 31 31;
+  --c-card: 24 24 24;              /* #181818 卡片底色 */
+  --c-chip: 38 38 38;              /* #262626 卡片/输入框底色 */
+  --c-hover: 51 51 51;             /* #333333 悬停态 */
+  --c-line: 64 64 64;              /* #404040 边框 */
+  --c-content: 245 245 245;        /* #f5f5f5 主文本 */
+  --c-muted: 179 179 179;          /* #b3b3b3 次级文本 */
+  --c-faint: 140 140 140;          /* #8c8c8c 三级文本 */
+  --c-accent: 229 9 20;            /* #E50914 网飞红主色 */
+  --c-accent-hover: 246 18 29;     /* #F6121D 暗色下用更亮的红做悬停 */
+  /* 网飞红底配白字（按钮/大字场景） */
+  --c-on-accent: 255 255 255;
   /* 语义状态色（暗色主题取中等明度值，保证深蓝黑底上的对比度） */
   --c-danger: 239 68 68;           /* red-500 */
   --c-danger-hover: 248 113 113;   /* red-400 */
@@ -71,9 +71,9 @@ body {
   @apply bg-page text-content antialiased;
 }
 
-/* 暗色主题：模拟旧版 .page-bg 的深蓝黑纵向渐变 */
+/* 暗色主题：网飞式中性黑纵向渐变 */
 .dark body {
-  background: linear-gradient(180deg, rgb(11 16 26), rgb(20 28 41)) fixed;
+  background: linear-gradient(180deg, rgb(20 20 20), rgb(31 31 31)) fixed;
 }
 
 body {
@@ -133,9 +133,9 @@ body {
   color: rgb(var(--c-on-accent)) !important;
 }
 
-/* 品牌渐变字（沿用旧版 LibreTV 的霓虹蓝→霓虹粉） */
+/* 品牌渐变字（网飞红系：亮红 → 网飞红 → 深红） */
 .brand-gradient {
-  background: linear-gradient(to right, #00ccff, #ff3c78);
+  background: linear-gradient(to right, #ff3131, #e50914 55%, #b81d24);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
