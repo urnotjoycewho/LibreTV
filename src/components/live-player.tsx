@@ -326,7 +326,7 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
       backdrop: true,
       playsInline: true,
       airplay: true,
-      theme: '#2563eb',
+      theme: '#e50914',
       controls,
       lang: navigator.language.toLowerCase().startsWith('zh') ? 'zh-cn' : 'en',
       moreVideoAttr: { playsInline: true },
