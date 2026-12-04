@@ -9,6 +9,7 @@ import { GlobalDownloadManager } from './download-manager';
 import { useAppStore, hydrateLiveProbeResults } from '@/lib/store';
 import { api, STATUS_QUERY_KEY } from '@/lib/client-api';
 import { applyEnvPresets } from '@/lib/subscription-sync';
+import { initHistorySync } from '@/lib/history-sync';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -19,6 +20,11 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       })
   );
+
+  // 观看历史跨端同步：启动后拉一次云端记录合并到本地（失败静默，本地照常用）
+  useEffect(() => {
+    initHistorySync();
+  }, []);
 
   // store 配置了 skipHydration：等挂载后再读 localStorage，
   // 保证 hydration 阶段客户端与服务端渲染结果一致。
