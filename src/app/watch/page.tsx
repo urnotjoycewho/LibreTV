@@ -40,6 +40,7 @@ import {
   upsertHistory,
   db,
 } from '@/lib/db';
+import { scheduleHistoryPush } from '@/lib/history-sync';
 import { cn, formatTime } from '@/lib/utils';
 
 /**
@@ -185,7 +186,12 @@ function WatchContent() {
         playbackPosition: 0,
         duration: 0,
         timestamp: Date.now(),
-      }).catch(() => {});
+      })
+        .then(() => db.history.get(`${sourceKey}_${vodId || currentUrl}`))
+        .then((entry) => {
+          if (entry) scheduleHistoryPush({ upserts: [entry] });
+        })
+        .catch(() => {});
     }, 2000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,8 +201,26 @@ function WatchContent() {
   const handleProgress = useCallback(
     (position: number, duration: number) => {
       if (vodId) {
-        saveProgress(sourceKey, vodId, currentIndex, position, duration).catch(() => {});
-        updateHistoryProgress(sourceKey, vodId || currentUrl, position, duration).catch(() => {});
+        saveProgress(sourceKey, vodId, currentIndex, position, duration)
+          .then(() =>
+            scheduleHistoryPush({
+              progressUpserts: [
+                {
+                  key: progressKeyOf(sourceKey, vodId, currentIndex),
+                  position,
+                  duration,
+                  updatedAt: Date.now(),
+                },
+              ],
+            })
+          )
+          .catch(() => {});
+        updateHistoryProgress(sourceKey, vodId || currentUrl, position, duration)
+          .then(() => db.history.get(`${sourceKey}_${vodId || currentUrl}`))
+          .then((entry) => {
+            if (entry) scheduleHistoryPush({ upserts: [entry] });
+          })
+          .catch(() => {});
       }
     },
     [sourceKey, vodId, currentIndex, currentUrl]
@@ -209,7 +233,13 @@ function WatchContent() {
   }, []);
 
   const handleEnded = useCallback(() => {
-    if (vodId) clearProgress(sourceKey, vodId, currentIndex).catch(() => {});
+    if (vodId) {
+      clearProgress(sourceKey, vodId, currentIndex)
+        .then(() =>
+          scheduleHistoryPush({ progressDeletes: [progressKeyOf(sourceKey, vodId, currentIndex)] })
+        )
+        .catch(() => {});
+    }
     if (store.autoplayNext && currentIndex < episodes.length - 1) {
       autoNextTimer.current = setTimeout(() => goEpisode(currentIndex + 1), 800);
     }
